@@ -2,6 +2,11 @@
 
 An iPhone app that turns your voice into organized notes. Tap the mic, say what's on your mind, and tap stop. Claude turns it into a note with a summary, to-do list, and reminders, and adds the reminders to your calendar.
 
+## VIDEO DEMONSTRATION
+
+## Demo
+
+[![Watch the demo](https://img.youtube.com/vi/FvZv4paVVfQ/maxresdefault.jpg)](https://www.youtube.com/watch?v=FvZv4paVVfQ)
 ## Features
 
 - **One-tap voice notes**: record, stop, and the note is created automatically
