@@ -1,51 +1,76 @@
-//
-//  Create.swift
-//  MyApp
-//
-//  Created by Felix Cornejo on 12/5/26.
-//
-
 import SwiftUI
-import Playgrounds
 
 struct CreateView: View {
     @Environment(NotesStore.self) private var store
-    
-    @State private var transcript = ""
-    @State private var savedMessage = ""
-    
-    
+    @State private var speech = SpeechRecognizer()
+
     var body: some View {
-        NavigationStack{
-            VStack(alignment: .leading, spacing: 15){
-                Text("Tap the box, then tap 🎤 on the keyboard to start talking." )
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                TextEditor(text: $transcript)
-                    .frame(height:200)
-                    .border(.gray.opacity(0.4))
-                Button(store.isLoading ? "Thinking..." : "Make Notes"){
-                    Task{
-                        await store.createNote(from: transcript)
-                        if store.errorText.isEmpty{
-                            transcript = ""
-                            savedMessage = "Saved! Check the Notes Tab."
-                        }
+        NavigationStack {
+            VStack(spacing: 24) {
+                Spacer()
+
+                Button {
+                    if speech.isRecording {
+                        finishRecording()
+                    } else {
+                        store.statusText = ""
+                        Task { await speech.start() }
                     }
+                } label: {
+                    ZStack {
+                        Circle()
+                            .fill((speech.isRecording ? Color.red : Color.blue).opacity(0.2))
+                            .frame(width: 160, height: 160)
+                            .scaleEffect(speech.isRecording ? 1 + speech.level * 0.6 : 1)
+
+                        Image(systemName: speech.isRecording ? "stop.circle.fill" : "mic.circle.fill")
+                            .font(.system(size: 120))
+                            .foregroundStyle(speech.isRecording ? .red : .blue)
+                            .scaleEffect(1 + speech.level * 0.15)
+                    }
+                    .animation(.easeOut(duration: 0.1), value: speech.level)
                 }
-                .buttonStyle(.borderedProminent)
-                .disabled(transcript.isEmpty || store.isLoading)
-                if !store.errorText.isEmpty{
-                    Text(store.errorText).foregroundStyle(.red)
+                .disabled(store.isLoading || speech.isTranscribing)
+
+                if speech.isTranscribing {
+                    ProgressView("Listening back...")
+                } else if store.isLoading {
+                    ProgressView("Making your note...")
+                } else {
+                    Text(speech.isRecording ? "Listening... tap to stop" : "Tap to record")
+                        .foregroundStyle(.secondary)
+                    Text("Mic level: \(speech.level, specifier: "%.2f")")
                 }
-                if !savedMessage.isEmpty {
-                    Text(savedMessage)
-                        .foregroundStyle(.green)
+
+                if !store.statusText.isEmpty {
+                    Text(store.statusText).foregroundStyle(.green)
                 }
+                if !speech.errorText.isEmpty {
+                    Text(speech.errorText).foregroundStyle(.red)
+                }
+                if !store.errorText.isEmpty {
+                    ScrollView {
+                        Text(store.errorText).foregroundStyle(.red)
+                    }
+                    .frame(maxHeight: 200)
+                }
+
                 Spacer()
             }
             .padding()
             .navigationTitle("New Note")
+            .task {
+                await store.requestReminderAccess()
+            }
+        }
+    }
+
+    func finishRecording() {
+        Task {
+            let text = await speech.stopAndTranscribe()
+            if !text.isEmpty {
+                await store.process(text)
+            }
         }
     }
 }
@@ -53,7 +78,4 @@ struct CreateView: View {
 #Preview {
     CreateView()
         .environment(NotesStore())
-}
-
-#Playground {
 }

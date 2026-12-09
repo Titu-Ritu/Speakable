@@ -77,7 +77,7 @@ struct NoteDetailView: View{
     @State private var showingConfirm = false
     
     var donetodos: Set<Int> {
-        store.notes.first(where: { $0.id == note.id})?.donetodos ?? []
+        store.notes.first(where: { $0.id == note.id})?.doneTodos ?? []
     }
     
     var body: some View{
